@@ -180,15 +180,16 @@ def test_subject_page_shows_real_chapter_numbers(client, logged_in):
 
 
 EXTRA_TITLE = "قسم إضافي: أسئلة الواجبات والتقييم"
+PRACTICE_TITLE = "قسم إضافي: أسئلة تدريبية"
 
 
-def add_extra_section():
-    """Add the extra section (position 99) with one question to subject 1."""
+def add_extra_section(position=99, title=EXTRA_TITLE):
+    """Add a special section (99 = extra, 100 = practice) with one question."""
     conn = db.get_connection()
     chapter_id = conn.execute(
-        "INSERT INTO chapters (subject_id, name, position) VALUES (1, %s, 99) "
+        "INSERT INTO chapters (subject_id, name, position) VALUES (1, %s, %s) "
         "RETURNING id",
-        (EXTRA_TITLE,),
+        (title, position),
     ).fetchone()["id"]
     question_id = conn.execute(
         "INSERT INTO questions (chapter_id, text, option_1, option_2, answer) "
@@ -228,6 +229,29 @@ def test_home_last_result_shows_subject_name(client, logged_in):
 
     box = page[page.index("آخر اختبار") :]
     assert box.index("Test subject") < box.index(EXTRA_TITLE)
+
+
+def test_practice_section_shows_its_icon_after_extra(client, logged_in):
+    practice_id, _ = add_extra_section(100, PRACTICE_TITLE)
+    extra_id, _ = add_extra_section()
+    page = client.get("/subjects/1").get_data(as_text=True)
+
+    cards = re.findall(r'href="/chapters/(\d+)"', page)
+    assert cards[-2:] == [str(extra_id), str(practice_id)]
+    practice_card = page[page.index(f'href="/chapters/{practice_id}"') - 200 :]
+    assert "card-practice" in practice_card
+    assert "📝" in practice_card
+    assert "⭐" not in practice_card
+    assert re.findall(r'<span class="tone-icon">(\d+)</span>', page) == ["1", "2"]
+
+
+def test_practice_section_is_not_counted_as_chapter(client, logged_in):
+    chapter_id, question_id = add_extra_section(100, PRACTICE_TITLE)
+    submit(client, chapter_id, {f"q{question_id}": "a"})
+    page = client.get("/").get_data(as_text=True)
+
+    assert "2 فصول · 4 سؤال" in page
+    assert "خلصت 0 من 2 فصول" in page
 
 
 def test_missing_subject_returns_404(client, logged_in):

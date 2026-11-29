@@ -49,6 +49,8 @@
     --s5: #2DB477;
     --extra: #F2B01E;
     --extra-bg: #2A2418;
+    --practice: #B07CFF;
+    --practice-bg: #241D3D;
 
     --ok: #2FBF7A;
     --ok-bg: #12321F;
@@ -92,6 +94,8 @@
     --s5: #1F9A62;
     --extra: #C98A0A;
     --extra-bg: #FFF7E3;
+    --practice: #8A4FE0;
+    --practice-bg: #F3EDFF;
 
     --ok: #1E9E63;
     --ok-bg: #E3F6EC;
@@ -413,6 +417,19 @@ a.card-extra:hover {
 }
 a.card-extra:active { box-shadow: 0 2px 0 var(--card-edge), inset 0 0 0 2px var(--extra); }
 .card-extra .tone-icon { font-size: 22px; }
+
+/* Practice questions card on the subject page */
+.card-practice {
+    --tone: var(--practice);
+    background: var(--practice-bg);
+    box-shadow: 0 6px 0 var(--card-edge), inset 0 0 0 2px var(--practice);
+}
+a.card-practice:hover {
+    background: var(--practice-bg);
+    box-shadow: 0 10px 0 var(--card-edge), inset 0 0 0 2px var(--practice);
+}
+a.card-practice:active { box-shadow: 0 2px 0 var(--card-edge), inset 0 0 0 2px var(--practice); }
+.card-practice .tone-icon { font-size: 22px; }
 
 .tone-icon {
     width: 46px;

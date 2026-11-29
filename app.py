@@ -27,9 +27,13 @@ USERNAME_PATTERN = re.compile(r"[A-Za-z][A-Za-z0-9_]{2,29}")
 
 # How many quiz attempts a user can have open at once (for example in two tabs).
 MAX_OPEN_ATTEMPTS = 5
-# Chapter position used for the extra section at the end of a subject.
-# It is not a real chapter, so chapter counts leave it out.
-EXTRA_CHAPTER = 99
+# Chapter positions from SPECIAL_FROM up are special sections at the end of a
+# subject, not real chapters, so chapter counts leave them out.
+SPECIAL_FROM = 90
+SPECIAL_SECTIONS = {
+    99: {"icon": "⭐", "kind": "extra"},  # homework and self-assessment
+    100: {"icon": "📝", "kind": "practice"},  # practice questions
+}
 
 
 def login_required(view):
@@ -90,22 +94,22 @@ def home():
     conn = get_connection()
     subjects = conn.execute(
         "SELECT subjects.id, subjects.name, "
-        "COUNT(DISTINCT chapters.id) FILTER (WHERE chapters.position <> %s) "
+        "COUNT(DISTINCT chapters.id) FILTER (WHERE chapters.position < %s) "
         "AS chapters, COUNT(questions.id) AS questions "
         "FROM subjects "
         "LEFT JOIN chapters ON chapters.subject_id = subjects.id "
         "LEFT JOIN questions ON questions.chapter_id = chapters.id "
         "GROUP BY subjects.id ORDER BY subjects.id",
-        (EXTRA_CHAPTER,),
+        (SPECIAL_FROM,),
     ).fetchall()
 
     user_id = session["user_id"]
     done_rows = conn.execute(
         "SELECT chapters.subject_id, COUNT(DISTINCT results.chapter_id) AS done "
         "FROM results JOIN chapters ON chapters.id = results.chapter_id "
-        "WHERE results.user_id = %s AND chapters.position <> %s "
+        "WHERE results.user_id = %s AND chapters.position < %s "
         "GROUP BY chapters.subject_id",
-        (user_id, EXTRA_CHAPTER),
+        (user_id, SPECIAL_FROM),
     ).fetchall()
     last_result = conn.execute(
         "SELECT subjects.name AS subject, chapters.name, results.score, results.total "
@@ -178,11 +182,14 @@ def subject(subject_id):
     chapter_list = []
     for chapter in rows:
         label, title = split_title(chapter["name"])
+        section = None
+        if chapter["position"] >= SPECIAL_FROM:
+            section = SPECIAL_SECTIONS.get(chapter["position"], SPECIAL_SECTIONS[99])
         chapter_list.append(
             {
                 "id": chapter["id"],
                 "number": chapter["position"],
-                "extra": chapter["position"] == EXTRA_CHAPTER,
+                "section": section,
                 "label": label,
                 "title": title,
                 "questions": chapter["questions"],
