@@ -29,16 +29,19 @@ USERNAME_PATTERN = re.compile(r"[A-Za-z][A-Za-z0-9_]{2,29}")
 MAX_OPEN_ATTEMPTS = 5
 # Chapter positions from SPECIAL_FROM up are special sections at the end of a
 # subject, not real chapters, so chapter counts leave them out.
+# Position 99 is the homework and self-assessment section; positions from
+# PRACTICE_FROM up are the practice parts, so new parts need no code change.
 SPECIAL_FROM = 90
-SPECIAL_SECTIONS = {
-    99: {"icon": "⭐", "kind": "extra"},  # homework and self-assessment
-    # Practice questions, split into parts by chapters.
-    100: {"icon": "📝", "kind": "practice"},
-    101: {"icon": "📝", "kind": "practice"},
-    102: {"icon": "📝", "kind": "practice"},
-    103: {"icon": "📝", "kind": "practice"},
-    104: {"icon": "📝", "kind": "practice"},
-}
+PRACTICE_FROM = 100
+EXTRA_SECTION = {"icon": "⭐", "kind": "extra"}
+PRACTICE_SECTION = {"icon": "📝", "kind": "practice"}
+
+
+def special_section(position):
+    """Return the icon and kind of a special section, or None for a chapter."""
+    if position < SPECIAL_FROM:
+        return None
+    return PRACTICE_SECTION if position >= PRACTICE_FROM else EXTRA_SECTION
 
 
 def login_required(view):
@@ -187,14 +190,11 @@ def subject(subject_id):
     chapter_list = []
     for chapter in rows:
         label, title = split_title(chapter["name"])
-        section = None
-        if chapter["position"] >= SPECIAL_FROM:
-            section = SPECIAL_SECTIONS.get(chapter["position"], SPECIAL_SECTIONS[99])
         chapter_list.append(
             {
                 "id": chapter["id"],
                 "number": chapter["position"],
-                "section": section,
+                "section": special_section(chapter["position"]),
                 "label": label,
                 "title": title,
                 "questions": chapter["questions"],

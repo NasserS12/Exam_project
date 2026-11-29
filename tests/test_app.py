@@ -183,8 +183,8 @@ EXTRA_TITLE = "قسم إضافي: أسئلة الواجبات والتقييم"
 PRACTICE_TITLE = "قسم إضافي: أسئلة تدريبية"
 
 
-def add_extra_section(position=99, title=EXTRA_TITLE):
-    """Add a special section (99 = extra, 100 = practice) with one question."""
+def add_special_section(position=99, title=EXTRA_TITLE):
+    """Add a special section (99 = extra, 100 and up = practice) with one question."""
     conn = db.get_connection()
     chapter_id = conn.execute(
         "INSERT INTO chapters (subject_id, name, position) VALUES (1, %s, %s) "
@@ -202,7 +202,7 @@ def add_extra_section(position=99, title=EXTRA_TITLE):
 
 
 def test_extra_section_shows_star_and_comes_last(client, logged_in):
-    chapter_id, _ = add_extra_section()
+    chapter_id, _ = add_special_section()
     page = client.get("/subjects/1").get_data(as_text=True)
 
     cards = re.findall(r'href="/chapters/(\d+)"', page)
@@ -214,7 +214,7 @@ def test_extra_section_shows_star_and_comes_last(client, logged_in):
 
 
 def test_extra_section_is_not_counted_as_chapter(client, logged_in):
-    chapter_id, question_id = add_extra_section()
+    chapter_id, question_id = add_special_section()
     submit(client, chapter_id, {f"q{question_id}": "a"})
     page = client.get("/").get_data(as_text=True)
 
@@ -223,7 +223,7 @@ def test_extra_section_is_not_counted_as_chapter(client, logged_in):
 
 
 def test_home_last_result_shows_subject_name(client, logged_in):
-    chapter_id, question_id = add_extra_section()
+    chapter_id, question_id = add_special_section()
     submit(client, chapter_id, {f"q{question_id}": "a"})
     page = client.get("/").get_data(as_text=True)
 
@@ -232,8 +232,8 @@ def test_home_last_result_shows_subject_name(client, logged_in):
 
 
 def test_practice_section_shows_its_icon_after_extra(client, logged_in):
-    practice_id, _ = add_extra_section(100, PRACTICE_TITLE)
-    extra_id, _ = add_extra_section()
+    practice_id, _ = add_special_section(100, PRACTICE_TITLE)
+    extra_id, _ = add_special_section()
     page = client.get("/subjects/1").get_data(as_text=True)
 
     cards = re.findall(r'href="/chapters/(\d+)"', page)
@@ -247,10 +247,10 @@ def test_practice_section_shows_its_icon_after_extra(client, logged_in):
 
 def test_practice_parts_show_in_order_and_are_not_chapters(client, logged_in):
     # Add the five parts out of order; the page must sort them by position.
-    parts = {
-        position: add_extra_section(position, f"{PRACTICE_TITLE} ({position - 99})")[0]
-        for position in (103, 101, 104, 100, 102)
-    }
+    parts = {}
+    for position in (103, 101, 104, 100, 102):
+        title = f"{PRACTICE_TITLE} ({position - 99})"
+        parts[position], _ = add_special_section(position, title)
     page = client.get("/subjects/1").get_data(as_text=True)
 
     cards = re.findall(r'href="/chapters/(\d+)"', page)
@@ -261,8 +261,21 @@ def test_practice_parts_show_in_order_and_are_not_chapters(client, logged_in):
     assert "2 فصول · 8 سؤال" in home
 
 
+def test_new_practice_part_gets_note_icon_without_code_change(client, logged_in):
+    # A sixth part at position 105 must show the practice icon, not the star.
+    part_id, _ = add_special_section(105, f"{PRACTICE_TITLE} (6)")
+    page = client.get("/subjects/1").get_data(as_text=True)
+
+    card = page[page.index(f'href="/chapters/{part_id}"') - 200 :]
+    assert "card-practice" in card
+    assert "📝" in card
+    assert "⭐" not in card
+    home = client.get("/").get_data(as_text=True)
+    assert "2 فصول · 4 سؤال" in home
+
+
 def test_practice_section_is_not_counted_as_chapter(client, logged_in):
-    chapter_id, question_id = add_extra_section(100, PRACTICE_TITLE)
+    chapter_id, question_id = add_special_section(100, PRACTICE_TITLE)
     submit(client, chapter_id, {f"q{question_id}": "a"})
     page = client.get("/").get_data(as_text=True)
 
