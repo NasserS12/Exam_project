@@ -246,21 +246,19 @@ def test_practice_section_shows_its_icon_after_extra(client, logged_in):
 
 
 def test_practice_parts_show_in_order_and_are_not_chapters(client, logged_in):
-    parts = [
-        add_extra_section(103, f"{PRACTICE_TITLE} (4)")[0],
-        add_extra_section(101, f"{PRACTICE_TITLE} (2)")[0],
-        add_extra_section(100, f"{PRACTICE_TITLE} (1)")[0],
-        add_extra_section(102, f"{PRACTICE_TITLE} (3)")[0],
-    ]
+    # Add the five parts out of order; the page must sort them by position.
+    parts = {
+        position: add_extra_section(position, f"{PRACTICE_TITLE} ({position - 99})")[0]
+        for position in (103, 101, 104, 100, 102)
+    }
     page = client.get("/subjects/1").get_data(as_text=True)
 
     cards = re.findall(r'href="/chapters/(\d+)"', page)
-    expected = [parts[2], parts[1], parts[3], parts[0]]
-    assert cards[-4:] == [str(part) for part in expected]
-    assert page.count("card-practice") == 4
-    assert page.count("📝") == 4
+    assert cards[-5:] == [str(parts[position]) for position in range(100, 105)]
+    assert page.count("card-practice") == 5
+    assert page.count("📝") == 5
     home = client.get("/").get_data(as_text=True)
-    assert "2 فصول · 7 سؤال" in home
+    assert "2 فصول · 8 سؤال" in home
 
 
 def test_practice_section_is_not_counted_as_chapter(client, logged_in):

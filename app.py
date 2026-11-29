@@ -37,6 +37,7 @@ SPECIAL_SECTIONS = {
     101: {"icon": "📝", "kind": "practice"},
     102: {"icon": "📝", "kind": "practice"},
     103: {"icon": "📝", "kind": "practice"},
+    104: {"icon": "📝", "kind": "practice"},
 }
 
 
