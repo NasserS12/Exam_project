@@ -32,7 +32,11 @@ MAX_OPEN_ATTEMPTS = 5
 SPECIAL_FROM = 90
 SPECIAL_SECTIONS = {
     99: {"icon": "⭐", "kind": "extra"},  # homework and self-assessment
-    100: {"icon": "📝", "kind": "practice"},  # practice questions
+    # Practice questions, split into parts by chapters.
+    100: {"icon": "📝", "kind": "practice"},
+    101: {"icon": "📝", "kind": "practice"},
+    102: {"icon": "📝", "kind": "practice"},
+    103: {"icon": "📝", "kind": "practice"},
 }
 
 
