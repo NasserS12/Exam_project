@@ -483,6 +483,93 @@ def test_user_cannot_see_other_users_result_page(client):
     assert "checked" not in page
 
 
+def add_second_subject():
+    """Add 'Second subject' with one chapter and one question."""
+    conn = db.get_connection()
+    subject_id = conn.execute(
+        "INSERT INTO subjects (name) VALUES ('Second subject') RETURNING id"
+    ).fetchone()["id"]
+    chapter_id = conn.execute(
+        "INSERT INTO chapters (subject_id, name, position) "
+        "VALUES (%s, 'Second chapter', 1) RETURNING id",
+        (subject_id,),
+    ).fetchone()["id"]
+    question_id = conn.execute(
+        "INSERT INTO questions (chapter_id, text, option_1, option_2, answer) "
+        "VALUES (%s, 'Second question', 'yes', 'no', 'yes') RETURNING id",
+        (chapter_id,),
+    ).fetchone()["id"]
+    conn.commit()
+    conn.close()
+    return chapter_id, question_id
+
+
+def set_result_times(times):
+    """Give the saved results fixed times, in the order they were saved."""
+    conn = db.get_connection()
+    ids = [r["id"] for r in conn.execute("SELECT id FROM results ORDER BY id")]
+    for result_id, when in zip(ids, times, strict=True):
+        conn.execute(
+            "UPDATE results SET created_at = %s WHERE id = %s", (when, result_id)
+        )
+    conn.commit()
+    conn.close()
+
+
+def results_groups(page):
+    """Return [(subject, count text, [chapter, ...]), ...] from the results page."""
+    groups = []
+    for part in page.split('<section class="results-group')[1:]:
+        title = re.search(r'class="results-title"[^>]*>([^<]+)<', part).group(1)
+        count = re.search(r"عدد الاختبارات: (\d+)", part).group(1)
+        rows = re.findall(r"<tr>\s*<td><span dir=\"auto\">([^<]+)</span>", part)
+        scores = re.findall(r'class="chip[^"]*">([^<]+)<', part)
+        groups.append((title, int(count), list(zip(rows, scores, strict=True))))
+    return groups
+
+
+def test_results_are_grouped_by_subject(client, logged_in):
+    second_chapter, second_question = add_second_subject()
+    submit(client, 1, {"q1": "21", "q2": "443"})  # oldest: 1 of 2
+    submit(client, second_chapter, {f"q{second_question}": "yes"})
+    submit(client, 1, {"q1": "22", "q2": "443"})  # newest: 2 of 2
+    set_result_times(["2026-01-01 10:00", "2026-01-02 10:00", "2026-01-03 10:00"])
+
+    groups = results_groups(client.get("/results").get_data(as_text=True))
+
+    assert groups == [
+        ("Test subject", 2, [("Networking", "2 من 2"), ("Networking", "1 من 2")]),
+        ("Second subject", 1, [("Second chapter", "1 من 1")]),
+    ]
+
+
+def test_results_subjects_follow_latest_quiz(client, logged_in):
+    second_chapter, second_question = add_second_subject()
+    submit(client, 1, {"q1": "22", "q2": "443"})
+    submit(client, second_chapter, {f"q{second_question}": "yes"})
+    set_result_times(["2026-01-01 10:00", "2026-01-05 10:00"])
+
+    groups = results_groups(client.get("/results").get_data(as_text=True))
+
+    assert [group[0] for group in groups] == ["Second subject", "Test subject"]
+
+
+def test_results_groups_show_only_own_results(client):
+    second_chapter, second_question = add_second_subject()
+    register_user(client, "alice")
+    login_user(client, "alice")
+    submit(client, second_chapter, {f"q{second_question}": "yes"})
+    client.post("/logout")
+
+    register_user(client, "bob")
+    login_user(client, "bob")
+    submit(client, 1, {"q1": "22", "q2": "443"})
+    page = client.get("/results").get_data(as_text=True)
+
+    assert results_groups(page) == [("Test subject", 1, [("Networking", "2 من 2")])]
+    assert "Second subject" not in page
+
+
 def test_results_requires_login(client):
     response = client.get("/results")
     assert response.status_code == 302

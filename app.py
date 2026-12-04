@@ -424,14 +424,25 @@ def results_page():
 
     conn = get_connection()
     rows = conn.execute(
-        "SELECT subjects.name AS subject, chapters.name, "
+        "SELECT subjects.id AS subject_id, subjects.name AS subject, chapters.name, "
         "results.score, results.total, results.created_at "
         "FROM results "
         "JOIN chapters ON chapters.id = results.chapter_id "
         "LEFT JOIN subjects ON subjects.id = chapters.subject_id "
         "WHERE results.user_id = %s "
-        "ORDER BY results.created_at DESC",
+        "ORDER BY results.created_at DESC, results.id DESC",
         (user_id,),
     ).fetchall()
     conn.close()
-    return render_template("results.html", results=rows)
+
+    # One group per subject. The rows are newest first, so each subject is
+    # added when its latest quiz is seen: the groups come out ordered by
+    # latest activity, and the results inside each group stay newest first.
+    groups = {}
+    for row in rows:
+        group = groups.setdefault(
+            row["subject_id"],
+            {"id": row["subject_id"], "name": row["subject"], "results": []},
+        )
+        group["results"].append(row)
+    return render_template("results.html", groups=list(groups.values()))
