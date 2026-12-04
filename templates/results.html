@@ -8,35 +8,42 @@
         <p>كل الاختبارات اللي سويتها، من الأحدث للأقدم.</p>
     </div>
 
-    {% if results %}
-        <div class="table-wrap rise rise-2">
-            <table class="table">
-                <thead>
-                    <tr>
-                        <th scope="col">الفصل</th>
-                        <th scope="col">النتيجة</th>
-                        <th scope="col">التاريخ</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for result in results %}
-                        <tr>
-                            <td>
-                                {% if result["subject"] %}<span class="table-sub" dir="auto">{{ result["subject"] }}</span>{% endif %}
-                                <span dir="auto">{{ result["name"] }}</span>
-                            </td>
-                            <td>
-                                {% if result["score"] == result["total"] %}
-                                    <span class="chip chip-ok">{{ result["score"] }} من {{ result["total"] }}</span>
-                                {% else %}
-                                    <span class="chip">{{ result["score"] }} من {{ result["total"] }}</span>
-                                {% endif %}
-                            </td>
-                            <td class="muted">{{ result["created_at"].strftime("%Y-%m-%d %H:%M") }}</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+    {% if groups %}
+        <div class="results-groups stagger">
+            {% for group in groups %}
+                <section class="results-group tone-{{ ((group['id'] - 1) % 5) + 1 if group['id'] else 1 }}">
+                    <div class="results-head">
+                        <h2 class="results-title" dir="auto">{{ group["name"] or "بدون مادة" }}</h2>
+                        <span class="card-meta">عدد الاختبارات: {{ group["results"]|length }}</span>
+                    </div>
+                    <div class="table-wrap">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">الفصل</th>
+                                    <th scope="col">النتيجة</th>
+                                    <th scope="col">التاريخ</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in group["results"] %}
+                                    <tr>
+                                        <td><span dir="auto">{{ result["name"] }}</span></td>
+                                        <td>
+                                            {% if result["score"] == result["total"] %}
+                                                <span class="chip chip-ok">{{ result["score"] }} من {{ result["total"] }}</span>
+                                            {% else %}
+                                                <span class="chip">{{ result["score"] }} من {{ result["total"] }}</span>
+                                            {% endif %}
+                                        </td>
+                                        <td class="muted">{{ result["created_at"].strftime("%Y-%m-%d %H:%M") }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            {% endfor %}
         </div>
     {% else %}
         <section class="card empty rise rise-2">

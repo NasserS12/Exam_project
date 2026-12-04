@@ -737,7 +737,33 @@ a.subject-tile:active { box-shadow: 0 2px 0 var(--edge); }
 .table tr:last-child td { border-bottom: none; }
 .table tbody tr { transition: background 0.15s; }
 .table tbody tr:hover { background: color-mix(in srgb, var(--s1) 6%, transparent); }
-.table-sub { display: block; font-size: 14px; color: var(--s1); font-weight: 700; }
+
+/* ===== Results grouped by subject ===== */
+.results-groups { display: flex; flex-direction: column; gap: 28px; }
+.results-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-bottom: 12px;
+}
+.results-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--tone, var(--s1));
+}
+.results-title::before {
+    content: "";
+    width: 12px;
+    height: 12px;
+    border-radius: 4px;
+    background: var(--tone, var(--s1));
+    flex-shrink: 0;
+}
 
 /* ===== Empty state ===== */
 .empty { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 56px 24px; font-size: 19px; font-weight: 600; }
