@@ -57,7 +57,6 @@ After finishing any task (merge, delete, release, fix), update the Status sectio
 
 - The site is offline because the hosting subscription ended.
 - The README still describes the site as live.
-- [CHECK] Whether a recent database backup exists outside the old server.
 - Removed or renamed content stays in existing databases, because the loader never deletes.
 - Three of the four CI workflows (tests, security, image scan) do not limit their token permissions.
 - Most GitHub Actions are pinned by version tag, not by commit hash.
@@ -65,9 +64,8 @@ After finishing any task (merge, delete, release, fix), update the Status sectio
 
 ### Next steps
 
-1. Confirm a usable database backup before the old server or its disk is deleted.
-2. Choose new hosting, or renew the old one.
-3. Set up the server from the README, restore the database, and check the site over HTTPS.
-4. Update the README if the site stays offline or moves.
-5. Limit permissions in the three workflows and pin the Actions by hash.
-6. Add Dependabot, then monitoring (on the README roadmap).
+1. Choose new hosting, or renew the old one.
+2. Set up the server from the README, restore the database from the recent backup kept outside the old server, and check the site over HTTPS.
+3. Update the README if the site stays offline or moves.
+4. Limit permissions in the three workflows and pin the Actions by hash.
+5. Add Dependabot, then monitoring (on the README roadmap).
