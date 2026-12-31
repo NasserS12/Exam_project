@@ -44,7 +44,7 @@ Audited before and after with Lynis and [VaultCtl](https://github.com/NasserS12/
 | | Lynis hardening index | Warnings |
 |---|---|---|
 | Fresh server | 57 | 1 (vulnerable package) |
-| After hardening | 70 | 0 |
+| After hardening | 75 | 0 |
 
 **Decisions:**
 - SSH stays on port 22. Changing it is security through obscurity, and the security group already blocks unknown sources.
